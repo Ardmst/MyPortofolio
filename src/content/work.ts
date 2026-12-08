@@ -34,6 +34,9 @@ export type ProjectLive =
       /** The controls, once it runs. */
       controls: string;
       restart: string;
+      /** Optional direct download link for the desktop build (.exe). */
+      downloadHref?: string;
+      downloadLabel?: string;
     }
   | {
       /** A live site, opened in a new tab. */
@@ -120,6 +123,8 @@ export const FEATURED: FeaturedProject[] = [
       loading: "Loading about 48 MB. WASD to move, E to interact, Space to continue, Esc to pause.",
       controls: "WASD to move, E to interact, Space to continue, Esc to pause.",
       restart: "Restart",
+      downloadHref: "/detektif-ekosistem/download",
+      downloadLabel: "Download (.exe)",
     },
   },
   {

@@ -41,10 +41,12 @@ interface GameState {
   run: number;
   phase: Phase;
   canPlay: boolean;
+  audioMuted: boolean;
   play: () => void;
   ready: () => void;
   /** Puts the running game on the whole screen (a click is needed: browsers ask for a gesture). */
   fill: () => void;
+  toggleAudio: () => void;
   stage: React.RefObject<HTMLDivElement | null>;
   frame: React.RefObject<HTMLIFrameElement | null>;
 }
@@ -103,9 +105,20 @@ function useKeys(): boolean {
 export function Game({ children }: { children: ReactNode }) {
   const [run, setRun] = useState(0);
   const [phase, setPhase] = useState<Phase>("idle");
+  const [audioMuted, setAudioMuted] = useState(false);
   const stage = useRef<HTMLDivElement | null>(null);
   const frame = useRef<HTMLIFrameElement | null>(null);
   const canPlay = useKeys();
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.data && typeof event.data === "object" && event.data.type === "godot_audio_status") {
+        setAudioMuted(Boolean(event.data.muted));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
 
   const play = useCallback(() => {
     setRun((n) => n + 1);
@@ -121,10 +134,27 @@ export function Game({ children }: { children: ReactNode }) {
       () => {},
     );
   }, []);
+  const toggleAudio = useCallback(() => {
+    const inner = frame.current?.contentWindow as
+      | (Window & { __toggleGodotAudio?: () => void; __resumeGodotAudio?: () => void })
+      | null
+      | undefined;
+    if (inner?.__toggleGodotAudio) {
+      inner.__toggleGodotAudio();
+    } else {
+      frame.current?.contentWindow?.postMessage("toggle_audio", "*");
+    }
+    frame.current?.focus();
+    try {
+      frame.current?.contentDocument?.getElementById("canvas")?.focus();
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   const value = useMemo(
-    () => ({ run, phase, canPlay, play, ready, fill, stage, frame }),
-    [run, phase, canPlay, play, ready, fill],
+    () => ({ run, phase, canPlay, audioMuted, play, ready, fill, toggleAudio, stage, frame }),
+    [run, phase, canPlay, audioMuted, play, ready, fill, toggleAudio],
   );
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
 }
@@ -326,12 +356,15 @@ interface GameNoteProps {
 
 /** The line under the stage: what it shows, then the loading note and the controls, with Restart. */
 export function GameNote({ before, loading, controls, restart, fullscreen, className }: GameNoteProps) {
-  const { run, phase, play, fill } = useGame();
+  const { run, phase, audioMuted, play, fill, toggleAudio } = useGame();
   return (
     <div className={["small", "stage__note", className ?? ""].filter(Boolean).join(" ")}>
       <p role="status">{phase === "idle" ? before : phase === "loading" ? loading : controls}</p>
       {run ? (
         <span className="stage__controls">
+          <button type="button" className="link" onClick={toggleAudio}>
+            {audioMuted ? "Enable sound" : "Mute sound"}
+          </button>
           {fullscreen ? (
             <button type="button" className="link" onClick={fill}>
               {fullscreen}

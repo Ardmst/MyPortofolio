@@ -196,6 +196,11 @@ body {
 
 			function muteAllAudio() {
 				userMuted = true;
+				allContexts.forEach(ctx => {
+					if (ctx && ctx.state === 'running') {
+						ctx.suspend().catch(function() {});
+					}
+				});
 				try {
 					if (window.GodotAudioContext && window.GodotAudioContext.state === 'running') {
 						window.GodotAudioContext.suspend().catch(function() {});
@@ -208,7 +213,11 @@ body {
 			}
 
 			function toggleAudio() {
-				if (window.GodotAudioContext && window.GodotAudioContext.state === 'running' && !userMuted) {
+				let anyRunning = window.GodotAudioContext && window.GodotAudioContext.state === 'running';
+				allContexts.forEach(ctx => {
+					if (ctx && ctx.state === 'running') anyRunning = true;
+				});
+				if (anyRunning && !userMuted) {
 					muteAllAudio();
 				} else {
 					resumeAllAudio();
@@ -243,11 +252,6 @@ body {
 			window.__muteGodotAudio = muteAllAudio;
 			window.__toggleGodotAudio = toggleAudio;
 
-			setInterval(updateAudioHint, 1000);
-		})();
-		</script>
-
-			window.__resumeGodotAudio = resumeAllAudio;
 			setInterval(updateAudioHint, 1000);
 		})();
 		</script>

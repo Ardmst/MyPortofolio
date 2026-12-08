@@ -154,6 +154,15 @@ function Project({ project }: { project: FeaturedProject }) {
         {live.kind === "game" ? (
           <>
             <GamePlay label={live.play} />
+            {live.downloadHref ? (
+              <a
+                className="button"
+                href={live.downloadHref}
+                download="DetektifEkosistem.exe"
+              >
+                {live.downloadLabel ?? "Download (.exe)"}
+              </a>
+            ) : null}
             <Link className="link if-keys needs-js" href={live.page}>
               {live.full}
             </Link>
