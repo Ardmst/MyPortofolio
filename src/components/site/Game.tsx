@@ -121,6 +121,24 @@ export function Game({ children }: { children: ReactNode }) {
   }, []);
 
   const play = useCallback(() => {
+    try {
+      const w = window as unknown as {
+        AudioContext?: typeof AudioContext;
+        webkitAudioContext?: typeof AudioContext;
+        __sharedGodotAudioCtx?: AudioContext;
+      };
+      if (w.__sharedGodotAudioCtx && w.__sharedGodotAudioCtx.state !== "closed") {
+        w.__sharedGodotAudioCtx.close().catch(() => {});
+      }
+      const AC = w.AudioContext || w.webkitAudioContext;
+      if (AC) {
+        const ctx = new AC();
+        ctx.resume().catch(() => {});
+        w.__sharedGodotAudioCtx = ctx;
+      }
+    } catch {
+      /* ignore */
+    }
     setRun((n) => n + 1);
     setPhase("loading");
     stage.current?.scrollIntoView({ block: "nearest" });

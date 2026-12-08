@@ -121,7 +121,26 @@ body {
 			const OrigAudioContext = window.AudioContext || window.webkitAudioContext;
 			if (OrigAudioContext) {
 				const PatchedAudioContext = function(options) {
-					const ctx = new OrigAudioContext(options);
+					let ctx = null;
+					try {
+						const shared = window.parent && window.parent !== window && window.parent.__sharedGodotAudioCtx;
+						if (shared && shared.state !== 'closed') {
+							ctx = shared;
+							window.parent.__sharedGodotAudioCtx = null;
+							if (ctx.audioWorklet && !ctx.__godotWorkletPatched) {
+								const origAddModule = ctx.audioWorklet.addModule.bind(ctx.audioWorklet);
+								const baseHref = window.location.href;
+								ctx.audioWorklet.addModule = function(moduleURL, opts) {
+									const resolved = new URL(moduleURL, baseHref).href;
+									return origAddModule(resolved, opts);
+								};
+								ctx.__godotWorkletPatched = true;
+							}
+						}
+					} catch(e) {}
+					if (!ctx) {
+						ctx = new OrigAudioContext(options);
+					}
 					allContexts.add(ctx);
 					ctx.addEventListener('statechange', function() {
 						updateAudioHint();
