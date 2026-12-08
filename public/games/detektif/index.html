@@ -126,15 +126,24 @@ body {
 						const shared = window.parent && window.parent !== window && window.parent.__sharedGodotAudioCtx;
 						if (shared && shared.state !== 'closed') {
 							ctx = shared;
+							const preloaded = window.parent.__sharedGodotWorkletPromises || {};
 							window.parent.__sharedGodotAudioCtx = null;
 							if (ctx.audioWorklet && !ctx.__godotWorkletPatched) {
 								const origAddModule = ctx.audioWorklet.addModule.bind(ctx.audioWorklet);
 								const baseHref = window.location.href;
 								ctx.audioWorklet.addModule = function(moduleURL, opts) {
+									for (const key of Object.keys(preloaded)) {
+										if (String(moduleURL).endsWith(key)) {
+											return preloaded[key];
+										}
+									}
 									const resolved = new URL(moduleURL, baseHref).href;
 									return origAddModule(resolved, opts);
 								};
 								ctx.__godotWorkletPatched = true;
+							}
+							if (window.parent.AudioWorkletNode) {
+								window.AudioWorkletNode = window.parent.AudioWorkletNode;
 							}
 						}
 					} catch(e) {}

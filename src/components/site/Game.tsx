@@ -126,6 +126,7 @@ export function Game({ children }: { children: ReactNode }) {
         AudioContext?: typeof AudioContext;
         webkitAudioContext?: typeof AudioContext;
         __sharedGodotAudioCtx?: AudioContext;
+        __sharedGodotWorkletPromises?: Record<string, Promise<void>>;
       };
       if (w.__sharedGodotAudioCtx && w.__sharedGodotAudioCtx.state !== "closed") {
         w.__sharedGodotAudioCtx.close().catch(() => {});
@@ -135,6 +136,12 @@ export function Game({ children }: { children: ReactNode }) {
         const ctx = new AC();
         ctx.resume().catch(() => {});
         w.__sharedGodotAudioCtx = ctx;
+        if (ctx.audioWorklet) {
+          w.__sharedGodotWorkletPromises = {
+            "index.audio.worklet.js": ctx.audioWorklet.addModule("/games/detektif/index.audio.worklet.js"),
+            "index.audio.position.worklet.js": ctx.audioWorklet.addModule("/games/detektif/index.audio.position.worklet.js"),
+          };
+        }
       }
     } catch {
       /* ignore */
